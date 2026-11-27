@@ -1,0 +1,5 @@
+# Private source files: keep out of the public repository
+mycv.txt
+
+# macOS
+.DS_Store
