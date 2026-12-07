@@ -9,12 +9,17 @@
 //
 // Units are grid cells and 60 Hz frames. The grid is coarse (about 220 cells
 // across) and is scaled up with high-quality resampling, so the cost stays small.
+//
+// Optional: data-speed on the canvas (0.05 to 1, default 1) slows the flow and its
+// stirring by advancing the simulation by that fraction of real time, e.g.
+// <canvas class="fluid" data-speed="0.4">.
 (function () {
   "use strict";
 
   var canvas = document.querySelector(".fluid");
   if (!canvas || !canvas.getContext) return;
   var ctx = canvas.getContext("2d");
+  var SPEED = Math.max(0.05, Math.min(1, parseFloat(canvas.getAttribute("data-speed")) || 1));
   var root = document.documentElement;
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -345,7 +350,7 @@
     var moving = bodies(dt);
     var stirred = stir();
     quiet = moving || stirred ? 0 : quiet + 1;
-    step(dt);
+    step(dt * SPEED);
     render(true);
   }
 

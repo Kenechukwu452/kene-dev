@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /tracker/
+Disallow: /track/
 
 Sitemap: https://kenechukwuogbuagu.dev/sitemap.xml

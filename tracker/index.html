@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Tracker</title>
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tracker.css">
+  <script>
+    try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+  <script src="../assets/js/fluid.js" defer></script>
+  <script type="module" src="tracker.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1>Tracker</h1>
+    <div class="who" id="who" hidden>
+      <span id="who-email" class="muted"></span>
+      <button id="signout" class="btn ghost" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <section id="setup" class="card narrow" hidden>
+    <h2>Not connected yet</h2>
+    <p>Fill in <code>tracker/config.js</code> with your Supabase Project URL and anon (publishable) key, then reload.
+       The steps are in <code>tracker/README.md</code>.</p>
+  </section>
+
+  <section id="login" class="card narrow" hidden>
+    <h2>Sign in</h2>
+    <div class="stack">
+      <button id="google" class="btn google" type="button">
+        <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.4 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C1 16.5 0 20.1 0 24s1 7.5 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.7-3.9-13.6-9.4l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>
+        Sign in with Google
+      </button>
+      <p id="login-msg" class="msg" role="alert"></p>
+      <details>
+        <summary class="muted small">Use email and password instead</summary>
+        <form id="login-form" class="stack" style="margin-top:10px">
+          <label>Email <input type="email" id="login-email" autocomplete="username" required></label>
+          <label>Password <input type="password" id="login-password" autocomplete="current-password" required></label>
+          <button class="btn ghost" type="submit">Sign in</button>
+        </form>
+      </details>
+    </div>
+  </section>
+
+  <section id="lock" class="card narrow" hidden>
+    <h2>Locked</h2>
+    <form id="lock-form" class="stack">
+      <label>PIN <input type="password" id="lock-pin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" required></label>
+      <button class="btn" type="submit">Unlock</button>
+      <p id="lock-msg" class="msg" role="alert"></p>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <nav class="daybar" aria-label="Day">
+      <button id="prev" class="btn ghost" type="button" aria-label="Previous day">&#8249;</button>
+      <input type="date" id="day" aria-label="Day">
+      <button id="next" class="btn ghost" type="button" aria-label="Next day">&#8250;</button>
+      <button id="today" class="btn ghost" type="button">Today</button>
+      <span id="day-label" class="muted"></span>
+    </nav>
+
+    <section class="tiles" id="tiles" aria-label="Day summary"></section>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Meals</h2>
+        <form id="meal-form" class="row-form">
+          <select id="meal-type" aria-label="Meal">
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+            <option value="snack">Snack</option>
+          </select>
+          <input id="meal-name" list="recent-meals" placeholder="Food" required class="grow" aria-label="Food">
+          <datalist id="recent-meals"></datalist>
+          <input id="meal-kcal" type="number" inputmode="numeric" min="0" placeholder="kcal" aria-label="Calories" required>
+          <input id="meal-p" type="number" inputmode="decimal" min="0" step="0.1" placeholder="protein g" aria-label="Protein (g)">
+          <button class="btn" type="submit">Add</button>
+        </form>
+        <div id="meals-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Workouts</h2>
+        <form id="workout-form" class="row-form">
+          <input id="wo-kind" list="wo-kinds" placeholder="Type" required class="grow" aria-label="Workout type">
+          <datalist id="wo-kinds">
+            <option value="Gym"></option><option value="Run"></option><option value="Walk"></option>
+            <option value="Cycle"></option><option value="Swim"></option><option value="Football"></option>
+          </datalist>
+          <input id="wo-min" type="number" inputmode="numeric" min="0" placeholder="min" aria-label="Minutes">
+          <input id="wo-km" type="number" inputmode="decimal" min="0" step="0.01" placeholder="km" aria-label="Distance (km)">
+          <textarea id="wo-details" rows="2" placeholder="Exercises, sets x reps x weight, notes" class="full" aria-label="Details"></textarea>
+          <button class="btn" type="submit">Add</button>
+        </form>
+        <ul id="workouts-list" class="list"></ul>
+      </section>
+
+      <section class="card">
+        <h2>Weight</h2>
+        <form id="weight-form" class="row-form">
+          <input id="w-kg" type="number" inputmode="decimal" min="0" step="0.05" placeholder="kg" required aria-label="Weight (kg)">
+          <input id="w-note" placeholder="Note (optional)" class="grow" aria-label="Note">
+          <button class="btn" type="submit">Save</button>
+          <button id="w-del" class="btn ghost" type="button" hidden>Delete</button>
+        </form>
+        <p id="weight-now" class="muted"></p>
+        <svg id="weight-chart" class="chart" viewBox="0 0 600 200" role="img" aria-label="Weight, last 90 days"></svg>
+        <p class="legend muted"><span class="key dot"></span> weigh-ins <span class="key avg"></span> 7-day average <span class="key goal"></span> goal</p>
+      </section>
+
+      <section class="card">
+        <h2>Habits</h2>
+        <form id="habit-form" class="stack">
+          <div class="row-form">
+            <label class="grow">Water (ml) <input id="h-water" type="number" inputmode="numeric" min="0" step="50"></label>
+            <button id="h-water-add" class="btn ghost" type="button">+250 ml</button>
+          </div>
+          <div class="row-form">
+            <label class="grow">Steps <input id="h-steps" type="number" inputmode="numeric" min="0"></label>
+            <label class="grow">Sleep (h) <input id="h-sleep" type="number" inputmode="decimal" min="0" max="24" step="0.25"></label>
+          </div>
+          <button class="btn" type="submit">Save habits</button>
+        </form>
+      </section>
+
+      <section class="card wide">
+        <h2>Last 14 days</h2>
+        <svg id="kcal-chart" class="chart" viewBox="0 0 1000 200" role="img" aria-label="Calories per day, last 14 days"></svg>
+        <p class="legend muted"><span class="key bar"></span> kcal eaten <span class="key goal"></span> target</p>
+        <div class="table-wrap"><table id="history"></table></div>
+      </section>
+
+      <section class="card wide">
+        <details>
+          <summary><h2>Targets</h2></summary>
+          <form id="settings-form" class="targets">
+            <label>Calories (kcal) <input id="s-kcal" type="number" min="0"></label>
+            <label>Protein (g) <input id="s-protein" type="number" min="0"></label>
+            <label>Goal weight (kg) <input id="s-goal" type="number" min="0" step="0.1"></label>
+            <label>Water (ml) <input id="s-water" type="number" min="0" step="50"></label>
+            <label>Steps <input id="s-steps" type="number" min="0"></label>
+            <label>Sleep (h) <input id="s-sleep" type="number" min="0" max="24" step="0.25"></label>
+            <button class="btn" type="submit">Save targets</button>
+          </form>
+          <form id="pin-form" class="row-form" style="margin-top:14px">
+            <label class="grow">Screen-lock PIN (4 to 8 digits) <input type="password" id="pin-new" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password"></label>
+            <button class="btn" type="submit">Set PIN</button>
+            <button id="pin-remove" class="btn ghost" type="button">Remove PIN</button>
+          </form>
+          <p id="pin-state" class="muted small"></p>
+        </details>
+        <p><button id="export" class="btn ghost" type="button">Export all data (JSON)</button></p>
+      </section>
+    </div>
+  </div>
+
+  <p id="toast" class="toast" role="status" aria-live="polite"></p>
+</main>
+
+<!-- Full-page background: the same live fluid simulation as the CV page (../assets/js/fluid.js); every .card is a solid body in it -->
+<div class="bg" aria-hidden="true"><canvas class="fluid" data-speed="0.25"></canvas></div>
+</body>
+</html>
